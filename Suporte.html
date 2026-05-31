@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Engenharia de Calçados - Controle Restrito com Backup</title>
+    <style>
+        :root {
+            --primary: #0f172a;
+            --secondary: #0284c7;
+            --success: #16a34a;
+            --background: #f8fafc;
+            --panel-bg: #ffffff;
+            --text: #334155;
+            --border: #cbd5e1;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--text);
+            padding: 0;
+            overflow-x: hidden;
+        }
+
+        /* TELA DE LOGIN */
+        #login-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: var(--primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .login-box {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        .login-box h1 {
+            color: var(--primary);
+            font-size: 1.6rem;
+            margin-bottom: 8px;
+        }
+
+        .login-box p {
+            color: #64748b;
+            font-size: 0.9rem;
+            margin-bottom: 24px;
+        }
+
+        .login-error {
+            background-color: #fef2f2;
+            color: #ef4444;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            margin-bottom: 15px;
+            display: none;
+            font-weight: 600;
+        }
+
+        /* INTERFACE PRINCIPAL */
+        #main-app {
+            display: none;
+            width: 100%;
+        }
+
+        nav {
+            background-color: var(--primary);
+            padding: 0 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            display: flex;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            width: 100%;
+            height: 50px;
+        }
+
+        .tab-btn {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            padding: 0 16px;
+            height: 100%;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+        }
+
+        .tab-btn:hover {
+            color: white;
+            background-color: rgba(255,255,255,0.05);
+        }
+
+        .tab-btn.active {
+            background-color: var(--background);
+            color: var(--primary);
+            border-top-left-radius: 4px;
+            border-top-right-radius: 4px;
+            height: calc(100% - 6px);
+            margin-top: 6px;
+        }
+
+        .btn-logout {
+            margin-left: auto;
+            background-color: #ef4444;
+            color: white;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: background 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .btn-logout:hover { background-color: #dc2626; }
+
+        .container {
+            padding: 20px;
+            width: 100%;
+            max-width: 100%;
+        }
+
+        .tab-content {
+            display: none;
+            width: 100%;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .panel-filtro {
+            background: var(--panel-bg);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.02);
+            margin-bottom: 20px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .panel-filtro h2 {
+            margin-bottom: 15px;
+            font-size: 1.2rem;
+            color: var(--primary);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #475569;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            outline: none;
+            background-color: white;
+        }
+
+        .form-group input:focus, .form-group select:focus {
+            border-color: var(--secondary);
+        }
+
+        .radio-group {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            height: 40px;
+        }
+
+        .radio-group label {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        button.btn-primary {
+            background-color: var(--secondary);
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .secao-titulo {
+            font-size: 1.3rem;
+            color: var(--primary);
+            margin: 25px 5px 10px 5px;
+            font-weight: 700;
+        }
+
+        /* CONTAINER DA SEÇÃO DE RESULTADOS */
+        .resultado-busca-container {
+            display: none;
+            opacity: 0;
+            transform: translateY(50px);
+            transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s ease;
+        }
+
+        .resultado-busca-container.mostrar {
+            display: block;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* TABELAS EXPANSÍVEIS */
+        .table-container-total {
+            width: 100%;
+            overflow-x: auto;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            background: white;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.02);
+        }
+
+        table {
+            width: 100%;
+            min-width: max-content;
+            border-collapse: collapse;
+        }
+
+        table th {
+            background-color: #f1f5f9;
+            color: #0f172a;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+            letter-spacing: 0.5px;
+            padding: 14px 18px;
+            border-bottom: 2px solid var(--border);
+            text-align: left;
+        }
+
+        table td {
+            padding: 14px 18px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 0.95rem;
+            color: #334155;
+            white-space: nowrap;
+        }
+
+        table tbody tr {
+            animation: fadeInRow 0.4s ease forwards;
+        }
+
+        @keyframes fadeInRow {
+            from { opacity: 0; background-color: #f1f5f9; }
+            to { opacity: 1; }
+        }
+
+        table tr:hover td {
+            background-color: #f8fafc;
+        }
+
+        .badge-tipo {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: bold;
+            color: white;
+            display: inline-block;
+        }
+        .badge-tipo.Matriz { background-color: #db2777; }
+        .badge-tipo.Navalha { background-color: #7c3aed; }
+        .badge-tipo.Gabarito { background-color: #0284c7; }
+
+        .badge-num {
+            background-color: #f1f5f9;
+            color: #0f172a;
+            border: 1px solid #cbd5e1;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+
+        .btn-delete {
+            background-color: #fef2f2;
+            color: #ef4444;
+            border: 1px solid #fee2e2;
+            padding: 4px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .btn-delete:hover { background-color: #ef4444; color: white; }
+        
+        .no-results {
+            padding: 40px;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 1.1rem;
+            font-style: italic;
+        }
+
+        .backup-panel {
+            margin-top: 35px;
+            background-color: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            padding: 20px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .backup-info {
+            flex: 1;
+            min-width: 250px;
+        }
+
+        .backup-info h4 {
+            color: #16a34a;
+            font-size: 1.1rem;
+            margin-bottom: 4px;
+        }
+
+        .backup-info p {
+            font-size: 0.85rem;
+            color: #1e293b;
+        }
+
+        .backup-actions {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .btn-backup-export {
+            background-color: #16a34a;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+        .btn-backup-export:hover { background-color: #15803d; }
+
+        .btn-backup-import-label {
+            background-color: #475569;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 0.9rem;
+            display: inline-block;
+        }
+        .btn-backup-import-label:hover { background-color: #334155; }
+
+        #file-input-backup {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-box">
+            <h1>Controle Técnico</h1>
+            <p>Painel de Acesso</p>
+            <div class="login-error" id="login-error-msg">Usuário ou senha incorretos!</div>
+            <form id="login-form">
+                <div class="form-group" style="text-align: left;">
+                    <label>Usuário</label>
+                    <input type="text" id="login-user" placeholder="" required>
+                </div>
+                <div class="form-group" style="text-align: left; margin-bottom: 20px;">
+                    <label>Senha</label>
+                    <input type="password" id="login-pass" placeholder="" required>
+                </div>
+                <button type="submit" class="btn-primary" style="width: 100%; padding: 12px;">Entrar no Sistema</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="main-app">
+        <nav>
+            <button class="tab-btn active" onclick="switchTab('tab-busca')">🔍 Consultar Pasta</button>
+            <button class="tab-btn" onclick="switchTab('tab-cadastro')">📝 Cadastrar</button>
+            <button class="tab-btn" onclick="switchTab('tab-tabela')">📂 Arquivo Geral</button>
+            <button class="btn-logout" onclick="fazerLogout()">Sair 🚪</button>
+        </nav>
+
+        <div class="container">
+            <div id="tab-busca" class="tab-content active">
+                <div class="panel-filtro">
+                    <h2>Filtro Técnico de Ferramentas</h2>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Marca</label>
+                            <select id="s-marca" onchange="atualizarModelosPorMarcaSelecionada()">
+                                <option value="">Selecione uma Marca...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Modelo do Tênis</label>
+                            <select id="s-modelo">
+                                <option value="">Selecione uma Marca primeiro...</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Tipo de Escopo</label>
+                            <div class="radio-group">
+                                <label><input type="radio" name="escopo" value="pasta" checked onclick="toggleComponenteInput(false)"> Toda a Pasta</label>
+                                <label><input type="radio" name="escopo" value="comp" onclick="toggleComponenteInput(true)"> Por Componente</label>
+                            </div>
+                        </div>
+                        <div class="form-group" id="group-busca-componente" style="opacity: 0.3; pointer-events: none;">
+                            <label>Componente Específico</label>
+                            <input type="text" id="s-componente" placeholder="Ex: Gáspea">
+                        </div>
+                    </div>
+                    <button class="btn-primary" onclick="filtrarPasta()">Buscar na Engenharia</button>
+                </div>
+
+                <div id="container-animado-busca" class="resultado-busca-container">
+                    <h3 class="secao-titulo">Resultado da Busca</h3>
+                    <div class="table-container-total">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Marca</th>
+                                    <th>Modelo</th>
+                                    <th>Componente</th>
+                                    <th>Cód. Matriz</th>
+                                    <th>Tipo</th>
+                                    <th>Nº / Grade</th>
+                                    <th>Qtd. Alocada</th>
+                                </tr>
+                            </thead>
+                            <tbody id="busca-table-body">
+                                <tr><td colspan="7" class="no-results">Preencha os filtros acima e clique em "Buscar na Engenharia".</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="tab-cadastro" class="tab-content">
+                <div class="panel-filtro" style="max-width: 700px; margin: 0 auto;">
+                    <h2>Novo Cadastro Técnico de Ferramental</h2>
+                    <form id="tech-form">
+                        <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+                            <div class="form-group">
+                                <label for="f-marca">Marca</label>
+                                <input type="text" id="f-marca" placeholder="Ex: Nike" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="f-modelo">Modelo do Tênis</label>
+                                <input type="text" id="f-modelo" placeholder="Ex: Air Max" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="f-componente">Componente do Calçado</label>
+                            <input type="text" id="f-componente" placeholder="Ex: Gáspea Superior" required>
+                        </div>
+
+                        <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+                            <div class="form-group">
+                                <label for="f-cod-matriz">Cód. Matriz</label>
+                                <input type="text" id="f-cod-matriz" placeholder="Ex: MTZ-101" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="f-tipo">Tipo de Ferramenta</label>
+                                <select id="f-tipo" required>
+                                    <option value="Matriz">Matriz</option>
+                                    <option value="Navalha">Navalha</option>
+                                    <option value="Gabarito">Gabarito</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+                            <div class="form-group">
+                                <label for="f-tamanho">Numeração</label>
+                                <input type="text" id="f-tamanho" placeholder="Ex: 38 ao 43" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="f-unidade">Und / Jogo</label>
+                                <select id="f-unidade" required>
+                                    <option value="Jogo">Jogo</option>
+                                    <option value="Unidade">Unidade</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="form-group" style="width: 50%;">
+                            <label for="f-qtd">Quantidade</label>
+                            <input type="number" id="f-qtd" min="1" value="1" required>
+                        </div>
+
+                        <button type="submit" class="btn-primary" style="width: 100%;">Gravar e Salvar no Arquivo</button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="tab-tabela" class="tab-content">
+                <h3 class="secao-titulo">Arquivo Técnico Geral</h3>
+                <div class="table-container-total">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Marca</th>
+                                <th>Modelo</th>
+                                <th>Componente</th>
+                                <th>Cód. Matriz</th>
+                                <th>Tipo</th>
+                                <th>Nº / Grade</th>
+                                <th>Qtd. Alocada</th>
+                                <th>Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody id="geral-table-body">
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="backup-panel">
+                    <div class="backup-info">
+                        <h4>Central de Cópia de Segurança (Backup)</h4>
+                        <p>Evite perdas. Exporte seus arquivos regularmente para o computador ou refere uma base antiga.</p>
+                    </div>
+                    <div class="backup-actions">
+                        <button class="btn-backup-export" onclick="exportarBackup()">💾 Baixar Arquivo de Backup</button>
+                        
+                        <label for="file-input-backup" class="btn-backup-import-label">📂 Carregar Arquivo de Backup</label>
+                        <input type="file" id="file-input-backup" accept=".json" onchange="importarBackup(event)">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sistema de Autenticação
+        const loginForm = document.getElementById('login-form');
+        const loginScreen = document.getElementById('login-screen');
+        const mainApp = document.getElementById('main-app');
+        const errorMsg = document.getElementById('login-error-msg');
+
+        loginForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const user = document.getElementById('login-user').value.trim();
+            const pass = document.getElementById('login-pass').value;
+
+            if (user === 'admin' && pass === '1234') {
+                errorMsg.style.display = 'none';
+                loginScreen.style.display = 'none';
+                mainApp.style.display = 'block';
+                renderizarTabelaGeral();
+                atualizarListaMarcasDisponiveis();
+            } else {
+                errorMsg.style.display = 'block';
+                document.getElementById('login-pass').value = '';
+            }
+        });
+
+        function fazerLogout() {
+            mainApp.style.display = 'none';
+            loginScreen.style.display = 'flex';
+            document.getElementById('login-user').value = '';
+            document.getElementById('login-pass').value = '';
+            document.getElementById('container-animado-busca').classList.remove('mostrar');
+        }
+
+        // Banco de Dados Local
+        let inventarioTecnico = JSON.parse(localStorage.getItem('ferramental_pastas_v7')) || [
+            { id: 1, marca: "Nike", modelo: "Air Max Infinity", componente: "Gáspea Superior Texturizada", codMatriz: "MTZ-2041", tipo: "Matriz", tamanho: "38 ao 42", qtd: 2, unidade: "Jogo" },
+            { id: 2, marca: "Nike", modelo: "Air Max Infinity", componente: "Gabarito de Costura do Traseiro", codMatriz: "GAB-004", tipo: "Gabarito", tamanho: "Grade Única", qtd: 1, unidade: "Unidade" },
+            { id: 3, marca: "Adidas", modelo: "Casual Court", componente: "Lateral de Couro Cortado", codMatriz: "NV-509", tipo: "Navalha", tamanho: "41, 42, 43", qtd: 1, unidade: "Jogo" }
+        ];
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            
+            document.getElementById(tabId).classList.add('active');
+            event.currentTarget.classList.add('active');
+
+            if(tabId === 'tab-tabela') {
+                renderizarTabelaGeral();
+            }
+        }
+
+        function toggleComponenteInput(enable) {
+            const group = document.getElementById('group-busca-componente');
+            if(enable) {
+                group.style.opacity = "1";
+                group.style.pointerEvents = "auto";
+            } else {
+                group.style.opacity = "0.3";
+                group.style.pointerEvents = "none";
+                document.getElementById('s-componente').value = '';
+            }
+        }
+
+        // 1. Preenche a lista suspensa de Marcas baseada no inventário
+        function atualizarListaMarcasDisponiveis() {
+            const selectMarca = document.getElementById('s-marca');
+            const valorSelecionadoAnterior = selectMarca.value; // Salva para não perder a seleção se re-renderizar
+
+            selectMarca.innerHTML = '<option value="">Selecione uma Marca...</option>';
+
+            // Pega marcas únicas ordenadas
+            const marcasUnicas = [...new Set(inventarioTecnico.map(item => item.marca.trim()).filter(Boolean))].sort();
+
+            marcasUnicas.forEach(marca => {
+                const option = document.createElement('option');
+                option.value = marca;
+                option.textContent = marca;
+                selectMarca.appendChild(option);
+            });
+
+            // Restaura o valor se ele ainda existir
+            if(marcasUnicas.includes(valorSelecionadoAnterior)) {
+                selectMarca.value = valorSelecionadoAnterior;
+                atualizarModelosPorMarcaSelecionada();
+            } else {
+                document.getElementById('s-modelo').innerHTML = '<option value="">Selecione uma Marca primeiro...</option>';
+            }
+        }
+
+        // 2. Preenche a lista de Modelos trazendo APENAS o que pertence àquela marca selecionada
+        function atualizarModelosPorMarcaSelecionada() {
+            const marcaSelecionada = document.getElementById('s-marca').value;
+            const selectModelo = document.getElementById('s-modelo');
+
+            selectModelo.innerHTML = '';
+
+            if (!marcaSelecionada) {
+                selectModelo.innerHTML = '<option value="">Selecione uma Marca primeiro...</option>';
+                return;
+            }
+
+            selectModelo.innerHTML = '<option value="">Todos os Modelos desta Marca...</option>';
+
+            // Filtra os modelos que pertencem à marca escolhida e remove duplicatas
+            const modelosFiltrados = [...new Set(
+                inventarioTecnico
+                .filter(item => item.marca.trim().toLowerCase() === marcaSelecionada.trim().toLowerCase())
+                .map(item => item.modelo.trim())
+                .filter(Boolean)
+            )].sort();
+
+            modelosFiltrados.forEach(modelo => {
+                const option = document.createElement('option');
+                option.value = modelo;
+                option.textContent = modelo;
+                selectModelo.appendChild(option);
+            });
+        }
+
+        function renderizarTabelaGeral() {
+            const tableBody = document.getElementById('geral-table-body');
+            tableBody.innerHTML = '';
+
+            if(inventarioTecnico.length === 0) {
+                tableBody.innerHTML = `<tr><td colspan="8" class="no-results">Nenhum ferramental cadastrado no banco de dados.</td></tr>`;
+                return;
+            }
+
+            inventarioTecnico.forEach(item => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${item.marca}</td>
+                    <td><strong>${item.modelo}</strong></td>
+                    <td>${item.componente}</td>
+                    <td><code>${item.codMatriz}</code></td>
+                    <td><span class="badge-tipo ${item.tipo}">${item.tipo}</span></td>
+                    <td><span class="badge-num">${item.tamanho}</span></td>
+                    <td>${item.qtd} ${item.unidade}${item.qtd > 1 && item.unidade === 'Unidade' ? 'es' : 's'}</td>
+                    <td>
+                        <button class="btn-delete" onclick="deletarItem(${item.id})">Excluir</button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+
+            localStorage.setItem('ferramental_pastas_v7', JSON.stringify(inventarioTecnico));
+            atualizarListaMarcasDisponiveis();
+        }
+
+        // MOTOR DE BUSCA UTILIZANDO OS CAMPOS DE LISTA SUSPENSA SELECIONADOS
+        function filtrarPasta() {
+            const containerAnimado = document.getElementById('container-animado-busca');
+            containerAnimado.classList.remove('mostrar');
+
+            const marcaBusca = document.getElementById('s-marca').value.toLowerCase().trim();
+            const modeloBusca = document.getElementById('s-modelo').value.toLowerCase().trim();
+            const componenteBusca = document.getElementById('s-componente').value.toLowerCase().trim();
+            const escopo = document.querySelector('input[name="escopo"]:checked').value;
+
+            const resultadoBody = document.getElementById('busca-table-body');
+            resultadoBody.innerHTML = '';
+
+            // Se nenhuma marca for selecionada, avisa o usuário para selecionar
+            if (!marcaBusca) {
+                resultadoBody.innerHTML = `<tr><td colspan="7" class="no-results">Por favor, selecione pelo menos uma Marca na lista suspensa para pesquisar.</td></tr>`;
+                containerAnimado.classList.add('mostrar');
+                return;
+            }
+
+            const itensFiltrados = inventarioTecnico.filter(item => {
+                const bateMarca = item.marca.toLowerCase() === marcaBusca;
+                // Se o modelo estiver em branco ("Todos os modelos..."), ele ignora o filtro de modelo e traz tudo da marca
+                const bateModelo = modeloBusca === "" ? true : item.modelo.toLowerCase() === modeloBusca;
+                
+                if (escopo === 'pasta') {
+                    return bateMarca && bateModelo;
+                } else {
+                    const bateComponente = item.componente.toLowerCase().includes(componenteBusca);
+                    return bateMarca && bateModelo && bateComponente;
+                }
+            });
+
+            if (itensFiltrados.length === 0) {
+                resultadoBody.innerHTML = `<tr><td colspan="7" class="no-results">Nenhuma pasta ou ferramental localizado para este filtro.</td></tr>`;
+            } else {
+                itensFiltrados.forEach(item => {
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td>${item.marca}</td>
+                        <td><strong>${item.modelo}</strong></td>
+                        <td>${item.componente}</td>
+                        <td><code>${item.codMatriz}</code></td>
+                        <td><span class="badge-tipo ${item.tipo}">${item.tipo}</span></td>
+                        <td><span class="badge-num">${item.tamanho}</span></td>
+                        <td>${item.qtd} ${item.unidade}${item.qtd > 1 && item.unidade === 'Unidade' ? 'es' : 's'}</td>
+                    `;
+                    resultadoBody.appendChild(row);
+                });
+            }
+
+            setTimeout(() => {
+                containerAnimado.classList.add('mostrar');
+            }, 50);
+        }
+
+        document.getElementById('tech-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            const novoItem = {
+                id: Date.now(),
+                marca: document.getElementById('f-marca').value.trim(),
+                modelo: document.getElementById('f-modelo').value.trim(),
+                componente: document.getElementById('f-componente').value.trim(),
+                codMatriz: document.getElementById('f-cod-matriz').value.trim(),
+                tipo: document.getElementById('f-tipo').value,
+                tamanho: document.getElementById('f-tamanho').value.trim(),
+                unidade: document.getElementById('f-unidade').value,
+                qtd: parseInt(document.getElementById('f-qtd').value)
+            };
+
+            inventarioTecnico.push(novoItem);
+            localStorage.setItem('ferramental_pastas_v7', JSON.stringify(inventarioTecnico));
+            atualizarListaMarcasDisponiveis();
+            
+            alert('Sucesso! Dados salvos na base técnica.');
+            this.reset();
+            document.getElementById('f-qtd').value = '1';
+        });
+
+        function deletarItem(id) {
+            if(confirm("Tem certeza que deseja remover este item permanentemente?")) {
+                inventarioTecnico = inventarioTecnico.filter(item => item.id !== id);
+                renderizarTabelaGeral();
+            }
+        }
+
+        // MOTORES DE BACKUP
+        function exportarBackup() {
+            if (inventarioTecnico.length === 0) {
+                alert("O banco de dados está vazio. Não há dados para exportar.");
+                return;
+            }
+
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(inventarioTecnico, null, 2));
+            const downloadAnchor = document.createElement('a');
+            
+            const dataHoje = new Date().toISOString().slice(0,10);
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `backup_engenharia_calcados_${dataHoje}.json`);
+            
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function importarBackup(event) {
+            const arquivo = event.target.files[0];
+            if (!arquivo) return;
+
+            const leitor = new FileReader();
+            leitor.onload = function(e) {
+                try {
+                    const dadosCarregados = JSON.parse(e.target.result);
+                    
+                    if (Array.isArray(dadosCarregados)) {
+                        if (confirm(`Atenção: Carregar este arquivo irá substituir todos os dados atuais por ${dadosCarregados.length} novos registros. Confirma?`)) {
+                            inventarioTecnico = dadosCarregados;
+                            renderizarTabelaGeral();
+                            alert("Backup restaurado e gravado com sucesso!");
+                        }
+                    } else {
+                        alert("Erro: O formato do arquivo não é válido para o banco de engenharia.");
+                    }
+                } catch (err) {
+                    alert("Erro ao ler o arquivo. Certifique-se de escolher um arquivo gerado por este sistema.");
+                }
+                document.getElementById('file-input-backup').value = '';
+            };
+            leitor.readAsText(arquivo);
+        }
+    </script>
+</body>
+</html>
